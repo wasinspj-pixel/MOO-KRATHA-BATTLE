@@ -2102,7 +2102,6 @@
           <label class="wc-icon-btn" style="font-size:11px;padding:0 10px" title="อัปโหลดรูปโปรไฟล์ (GIF เฉพาะ GM/แอดมิน)">เปลี่ยนรูป<input type="file" id="input-avatar-file" accept="image/*,image/gif" style="display:none"></label>
           <label class="wc-icon-btn" style="font-size:11px;padding:0 10px" title="เปลี่ยนภาพพื้นหลังโปรไฟล์">เปลี่ยนปก<input type="file" id="input-banner-file" accept="image/*" style="display:none"></label>
           <button type="button" class="wc-icon-btn" id="btn-remove-avatar" style="font-size:11px;padding:0 10px">ลบรูป</button>
-          <button type="button" class="wc-icon-btn" id="btn-logout" style="font-size:11px;padding:0 10px;border-color:rgba(239,68,68,0.55);color:#fca5a5">ออกระบบ</button>
         </div>
       </div>
 
@@ -2110,6 +2109,13 @@
         <div>
           <div style="font-size:20px;font-weight:800;color:#f2f3f5;line-height:1.2" id="prof-name">นักคีบมือใหม่</div>
           <div style="font-size:12px;color:#949ba4;font-weight:600;margin-top:2px" id="prof-username">@user (ชื่อผู้ใช้ไม่สามารถเปลี่ยนได้)</div>
+          <div id="prof-setup-name-box" style="display:none;margin:10px 0 8px;padding:10px;border-radius:10px;background:rgba(245,184,65,0.12);border:1.5px solid rgba(245,184,65,0.55)">
+            <div style="font-size:12px;font-weight:800;color:#ffe49a;margin-bottom:6px">ตั้งชื่อผู้เล่นก่อนเริ่มเล่น (ตั้งแล้วไม่สามารถเปลี่ยนได้)</div>
+            <div style="display:flex;gap:6px">
+              <input type="text" class="input-field" id="input-setup-name" maxlength="18" placeholder="กรอกชื่อผู้เล่นของคุณ..." style="flex:1;padding:7px 10px;font-size:13px;background:#111214;border-color:rgba(245,184,65,0.5);color:#fff">
+              <button type="button" class="btn-primary btn-sm" id="btn-save-setup-name" style="white-space:nowrap;padding:7px 14px">บันทึกชื่อ</button>
+            </div>
+          </div>
           <div style="font-size:11px;color:#6d727b;margin-top:1px" id="prof-id">Player ID: MKB-0000</div>
           <div id="prof-rank-badge" style="display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:3px 10px;border-radius:99px;background:rgba(245,184,65,0.16);border:1px solid rgba(245,184,65,0.45);font-size:11.5px;font-weight:800;color:#ffe49a">อันดับของคุณ: กำลังโหลด...</div>
           <div class="xp-bar" style="margin-top:8px"><div class="xp-fill" id="prof-xp-fill" style="width:0%"></div></div>
@@ -2230,31 +2236,7 @@
   </div>
 </div>
 
-<!-- LOGIN MODAL (ชื่อ + รหัสผ่าน + ตั้งรูปโปรไฟล์ได้ทันที) -->
-<div class="overlay" id="overlay-login">
-  <div class="modal" style="max-width:400px;text-align:center">
-    <h2 style="margin:0 0 12px;color:var(--gold-bright);font-family:'Kanit',sans-serif">เข้าสู่ระบบ</h2>
-    <div style="font-size:12px;color:#fcd34d;margin:-6px 0 10px;font-weight:700">ชื่อผู้ใช้ไม่สามารถเปลี่ยนได้</div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:14px">
-      <div class="avatar frame-gold" id="login-avatar-preview" style="width:74px;height:74px;font-size:28px">?</div>
-      <label class="btn-secondary btn-sm" style="cursor:pointer">
-        เลือกรูปโปรไฟล์
-        <input type="file" id="login-avatar-file" accept="image/*" style="display:none">
-      </label>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:10px;text-align:left">
-      <input type="text" class="input-field" id="login-name" maxlength="18" placeholder="ชื่อผู้เล่น" autocomplete="username">
-      <input type="password" class="input-field" id="login-pass" placeholder="รหัสผ่าน" autocomplete="current-password">
-      <input type="hidden" id="login-email">
-      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text)">
-        <input type="checkbox" id="login-remember" checked style="width:17px;height:17px">
-        <span>จดจำการเข้าสู่ระบบ</span>
-      </label>
-      <button class="btn-primary" id="btn-do-login" style="width:100%;font-size:17px;padding:12px">เข้าสู่เกม</button>
-      <button class="hidden" id="btn-guest-login" aria-hidden="true"></button>
-    </div>
-  </div>
-</div>
+<!-- LOGIN MODAL REMOVED: direct lobby entry + profile name setup -->
 
 <!-- SURRENDER CONFIRM MODAL -->
 <div class="overlay" id="overlay-surrender">
@@ -2563,6 +2545,24 @@ function loadProfile() {
   if (!Array.isArray(profile.ownedHands)) profile.ownedHands = ['hand_default'];
   if (typeof profile.rankPoints !== 'number' || isNaN(profile.rankPoints)) profile.rankPoints = 0;
   if (typeof profile.coins !== 'number' || isNaN(profile.coins)) profile.coins = 350;
+  profile.loggedIn = !!(profile.name && String(profile.name).trim());
+}
+function hasPlayerName() {
+  return !!(profile && profile.name && String(profile.name).trim() && String(profile.name).trim() !== 'นักคีบมือใหม่');
+}
+function ensurePlayerName() {
+  if (hasPlayerName()) {
+    if (!profile.loggedIn) profile.loggedIn = true;
+    return true;
+  }
+  renderProfileModal();
+  openOverlay('overlay-profile');
+  setTimeout(() => {
+    const inp = document.getElementById('input-setup-name');
+    if (inp) inp.focus();
+  }, 120);
+  toast('กรุณาตั้งชื่อในโปรไฟล์ก่อนเริ่มเล่น');
+  return false;
 }
 function saveProfile() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch (e) {}
@@ -3950,6 +3950,7 @@ function openOverlay(id) { document.getElementById(id).classList.add('active'); 
 function closeOverlay(id) { document.getElementById(id).classList.remove('active'); }
 
 function startMatchmaking(mode) {
+  if (!ensurePlayerName()) return;
   gameConfig.mode = mode;
   if (mode === 'private') {
     if (!gameConfig.roomCode) generateRoomCode();
@@ -4298,6 +4299,10 @@ function refreshLobbyHUD() {
 }
 
 function renderProfileModal() {
+  const _setupBox = document.getElementById('prof-setup-name-box');
+  if (_setupBox) {
+    _setupBox.style.display = hasPlayerName() ? 'none' : 'block';
+  }
   document.getElementById('prof-name').textContent = profile.name;
   document.getElementById('prof-id').textContent = `Player ID: ${profile.id}`;
   const inp = document.getElementById('input-player-name');
@@ -4738,120 +4743,47 @@ async function renderLobbyLeaderboard() {
 }
 document.getElementById('btn-enter-lobby').addEventListener('click', () => {
   sfx.ensure(); sfx.click();
-  if (!profile.loggedIn || !profile.name) {
-    document.getElementById('login-name').value = '';
-    document.getElementById('login-pass').value = '';
-    const lp = document.getElementById('login-avatar-preview');
-    if (profile.avatarData) lp.innerHTML = `<img src="${profile.avatarData}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
-    else lp.textContent = '?';
-    openOverlay('overlay-login');
-    return;
-  }
   fetchCloudLeaderboard().then(() => renderLobbyLeaderboard());
-  showScreen('screen-lobby');
-});
-document.getElementById('login-avatar-file').addEventListener('change', e => {
-  const file = e.target.files && e.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas'); c.width = 160; c.height = 160;
-      const g = c.getContext('2d'); const m = Math.min(img.width, img.height);
-      g.drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, 160, 160);
-      profile.avatarData = c.toDataURL('image/jpeg', 0.82);
-      document.getElementById('login-avatar-preview').innerHTML = `<img src="${profile.avatarData}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-});
-let _pendingLoginAcc = null;
-function _completeLogin(nm, pHash, existing) {
-  if (existing) {
-    profile.level = existing.level || profile.level;
-    profile.wins = existing.wins || profile.wins;
-    profile.losses = existing.losses || profile.losses;
-    profile.bestScore = Math.max(profile.bestScore || 0, existing.bestScore || 0);
-    profile.totalScore = Math.max(profile.totalScore || 0, existing.totalScore || 0);
-    if (!profile.avatarData && existing.avatarData) profile.avatarData = existing.avatarData;
-    if (existing.equippedFrame) profile.equippedFrame = existing.equippedFrame;
-    if (existing.equippedEffect) profile.equippedEffect = existing.equippedEffect;
-    if (typeof existing.bio === 'string') profile.bio = existing.bio;
-    if (existing.isAdmin) profile.isAdmin = true;
-    if (existing.isGM) profile.isGM = true;
-    if (typeof existing.rankPoints === 'number') profile.rankPoints = Math.max(0, existing.rankPoints);
-    if (existing.equippedTitle) profile.equippedTitle = existing.equippedTitle;
-    if (existing.foodStats && typeof existing.foodStats === 'object') profile.foodStats = Object.assign({}, existing.foodStats, profile.foodStats || {});
-  }
-  profile.name = nm;
-  profile.passHash = pHash;
-  profile.loggedIn = true;
-  if (profile.rememberMe) saveProfile();
-  syncProfileToCloud();
-  startPresenceHeartbeat();
-  closeOverlay('overlay-confirm-account');
-  closeOverlay('overlay-login');
   refreshLobbyHUD();
-  fetchCloudLeaderboard().then(() => renderLobbyLeaderboard());
   showScreen('screen-lobby');
-  toast(`ยินดีต้อนรับ ${nm}`);
-}
-document.getElementById('btn-do-login').addEventListener('click', async () => {
-  const nm = document.getElementById('login-name').value.trim();
-  const pw = document.getElementById('login-pass').value;
-  if (!nm || !pw) { toast('กรุณากรอกชื่อผู้เล่นและรหัสผ่าน'); return; }
-  profile.rememberMe = document.getElementById('login-remember').checked;
-  const pHash = simpleHash(pw);
+  if (hasPlayerName()) {
+    profile.loggedIn = true;
+    syncProfileToCloud();
+    startPresenceHeartbeat();
+  } else {
+    setTimeout(() => ensurePlayerName(), 150);
+  }
+});
+document.getElementById('btn-save-setup-name')?.addEventListener('click', async () => {
+  const inp = document.getElementById('input-setup-name');
+  const nm = (inp ? inp.value : '').trim();
+  if (!nm || nm.length < 2) { toast('กรุณาตั้งชื่ออย่างน้อย 2 ตัวอักษร'); return; }
+  if (nm.length > 18) { toast('ชื่อผู้เล่นต้องไม่เกิน 18 ตัวอักษร'); return; }
+  if (nm === 'นักคีบมือใหม่') { toast('กรุณาตั้งชื่อที่ไม่ใช่ชื่อเริ่มต้น'); return; }
+  if (typeof containsProfanity === 'function' && containsProfanity(nm)) { toast('ไม่สามารถใช้คำไม่สุภาพเป็นชื่อผู้เล่นได้'); return; }
   const uKey = safeUserKey(nm);
-  // Check ban first
   try {
     const bRes = await fetch(`${RTDB_URL}/banned_users/${uKey}.json`);
     if (bRes.ok) {
       const banned = await bRes.json();
-      if (banned) { toast('บัญชีนี้ถูกแบนโดยแอดมิน ไม่สามารถเข้าสู่ระบบได้'); return; }
+      if (banned) { toast('ชื่อนี้ถูกแบน ไม่สามารถใช้งานได้'); return; }
     }
   } catch (e) {}
-  // Check existing account in RTDB
-  let existing = null;
-  try {
-    const res = await fetch(`${RTDB_URL}/users/${uKey}.json`);
-    if (res.ok) existing = await res.json();
-  } catch (e) {}
-  if (existing && existing.passHash && existing.passHash !== pHash) {
-    toast('รหัสผ่านไม่ถูกต้อง'); return;
-  }
-  if (existing) {
-    // Show confirmation modal with avatar, frame, name, level & last active time
-    _pendingLoginAcc = { nm, pHash, existing };
-    const card = document.getElementById('confirm-acc-body');
-    const fCls = (existing.equippedFrame && existing.equippedFrame !== 'frame_classic') ? String(existing.equippedFrame).replace('frame_', 'frame-') : '';
-    const init = (existing.name || nm || '?').trim().charAt(0).toUpperCase();
-    const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const av = existing.avatarData ? `<img src="${esc(existing.avatarData)}" alt="">` : esc(init);
-    const lastTime = existing.updatedAt ? new Date(existing.updatedAt).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : 'ไม่ระบุเวลา';
-    if (card) {
-      card.innerHTML = `
-        <div style="padding:8px 0"><div class="avatar ${fCls}" style="width:78px;height:78px;font-size:30px;margin:0 auto">${av}</div></div>
-        <div style="font-size:19px;font-weight:900;color:#fff4d2">${esc(existing.name || nm)}${existing.isAdmin ? '<span class="admin-badge">แอดมิน</span>' : ''}</div>
-        <div style="font-size:13px;color:#ffd97d;font-weight:700">Lv.${existing.level || 1} • สูงสุด ${(existing.bestScore || 0).toLocaleString()} แต้ม</div>
-        <div style="font-size:12px;color:#e6c590;margin-top:4px;padding:6px 10px;border-radius:9px;background:rgba(0,0,0,0.3);border:1px solid rgba(212,161,76,0.28)">ใช้งานล่าสุด: ${esc(lastTime)}</div>
-      `;
-    }
-    openOverlay('overlay-confirm-account');
-    return;
-  }
-  _completeLogin(nm, pHash, null);
-});
-document.getElementById('btn-guest-login').addEventListener('click', () => {
+  profile.name = nm;
   profile.loggedIn = true;
-  if (document.getElementById('login-remember').checked) saveProfile();
-  closeOverlay('overlay-login'); refreshLobbyHUD(); renderLobbyLeaderboard(); showScreen('screen-lobby');
+  saveProfile();
+  syncProfileToCloud();
+  startPresenceHeartbeat();
+  renderProfileModal();
+  refreshLobbyHUD();
+  fetchCloudLeaderboard().then(() => renderLobbyLeaderboard());
+  toast(`บันทึกชื่อ ${nm} เรียบร้อย เริ่มเล่นได้เลย!`);
 });
-document.getElementById('btn-logout').addEventListener('click', () => {
-  if (profile.name) fetch(`${RTDB_URL}/presence/${safeUserKey(profile.name)}.json`, { method: 'DELETE' }).catch(()=>{});
-  profile.loggedIn = false; saveProfile(); closeOverlay('overlay-profile'); showScreen('screen-title');
-  toast('ออกจากระบบแล้ว');
+document.getElementById('input-setup-name')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('btn-save-setup-name')?.click();
+  }
 });
 document.getElementById('input-avatar-file').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0]; if (!file) return;
@@ -5122,7 +5054,7 @@ async function fetchWorldChat(targetCh) {
 async function sendWorldChat(rawText) {
   const text = (WC_STATE && WC_STATE.ch === 'news') ? String(rawText || '').trim() : String(rawText || '').trim().slice(0, 120);
   if (!text) return;
-  if (!profile || !profile.name) { toast('กรุณาเข้าสู่ระบบก่อนส่งแชท'); return; }
+  if (!ensurePlayerName()) return;
   const _myWcKey = safeUserKey(profile.name);
   if (_bannedUsers && _bannedUsers[_myWcKey]) { toast('บัญชีของคุณถูกแบนโดยแอดมิน'); return; }
   if (_blockedUsers && _blockedUsers[_myWcKey]) { toast('บัญชีของคุณถูกบล็อกจากแชทโดยแอดมิน'); return; }
@@ -5487,7 +5419,7 @@ async function refreshSocialState() {
 }
 
 async function sendFriendRequest(targetName) {
-  if (!profile.loggedIn || !profile.name) { toast('กรุณาเข้าสู่ระบบก่อน'); return; }
+  if (!profile.loggedIn || !profile.name) { ensurePlayerName(); return; }
   const myKey = safeUserKey(profile.name);
   const tKey = safeUserKey(targetName);
   if (tKey === myKey) return;
@@ -5632,7 +5564,7 @@ async function inspectPlayerByName(name) {
       </div>` : ''}
   `;
   document.getElementById('btn-inspect-addfriend')?.addEventListener('click', async () => {
-    if (!profile.loggedIn) { toast('กรุณาเข้าสู่ระบบก่อน'); return; }
+    if (!profile.loggedIn) { ensurePlayerName(); return; }
     if (friendNow) {
       await removeMutualFriend(u.name);
     } else if (theySent) {
@@ -5850,7 +5782,7 @@ function stopRoomLobbyPoll() {
 }
 
 async function openPrivateRoomLobby(createNewHostRoom = true, existingCode = null) {
-  if (!profile.loggedIn || !profile.name) { toast('กรุณาเข้าสู่ระบบก่อนสร้างห้อง'); return; }
+  if (!profile.loggedIn || !profile.name) { ensurePlayerName(); return; }
   stopRoomLobbyPoll();
   if (existingCode) {
     gameConfig.roomCode = existingCode;
@@ -5891,7 +5823,7 @@ async function sendRoomInviteOnly(targetName) {
 }
 
 async function inviteFriendToDuel(targetName) {
-  if (!profile.loggedIn || !profile.name) { toast('กรุณาเข้าสู่ระบบก่อน'); return; }
+  if (!profile.loggedIn || !profile.name) { ensurePlayerName(); return; }
   if (!isMutualFriend(targetName)) {
     toast('ต้องเป็นเพื่อนกันทั้ง 2 ฝ่ายก่อนจึงจะชวนดวลได้');
     return;
@@ -6146,31 +6078,10 @@ document.getElementById('admin-user-search')?.addEventListener('input', renderAd
 </script>
 
 
-<!-- CONFIRM EXISTING ACCOUNT MODAL -->
-<div class="overlay" id="overlay-confirm-account">
-  <div class="modal" style="max-width:390px;width:92%;text-align:center;background:linear-gradient(180deg,#3b2010,#1d0e06);border:2.5px solid #f5b841">
-    <h2 style="margin:0 0 6px;color:#ffd97d;font-size:19px">พบบัญชีนี้ในระบบ</h2>
-    <div style="font-size:13px;color:#e6c590;margin-bottom:10px">ใช่บัญชีของคุณหรือไม่?</div>
-    <div id="confirm-acc-body" style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:16px"></div>
-    <div style="display:flex;gap:10px">
-      <button type="button" class="btn-secondary" style="flex:1" id="btn-confirm-acc-no">ไม่ใช่</button>
-      <button type="button" class="btn-primary" style="flex:1" id="btn-confirm-acc-yes">ใช่ เข้าสู่ระบบ</button>
-    </div>
-  </div>
-</div>
+
 
 <script>
-document.getElementById('btn-confirm-acc-no')?.addEventListener('click', () => {
-  _pendingLoginAcc = null;
-  closeOverlay('overlay-confirm-account');
-  toast('ยกเลิกการเข้าสู่ระบบ');
-});
-document.getElementById('btn-confirm-acc-yes')?.addEventListener('click', () => {
-  if (!_pendingLoginAcc) { closeOverlay('overlay-confirm-account'); return; }
-  const { nm, pHash, existing } = _pendingLoginAcc;
-  _pendingLoginAcc = null;
-  _completeLogin(nm, pHash, existing);
-});
+
 
 // ===== Playdeck Iframe Compatibility Bridge =====
 window.playdeckBridge = {
@@ -6331,7 +6242,7 @@ async function executeClearAllChats() {
 
 // ===== World Chat Image / GIF / Voice Send =====
 async function sendWorldChatMedia(extra) {
-  if (!profile || !profile.name) { toast('กรุณาเข้าสู่ระบบก่อนส่ง'); return; }
+  if (!ensurePlayerName()) return;
   const _k = safeUserKey(profile.name);
   if (_bannedUsers && _bannedUsers[_k]) { toast('บัญชีของคุณถูกแบน'); return; }
   if (_blockedUsers && _blockedUsers[_k]) { toast('บัญชีของคุณถูกบล็อกจากแชท'); return; }
@@ -6395,7 +6306,7 @@ function _dmRoomKey(a, b) {
   return [safeUserKey(a), safeUserKey(b)].sort().join('__');
 }
 async function openPrivateDM(targetName) {
-  if (!profile || !profile.loggedIn || !profile.name) { toast('กรุณาเข้าสู่ระบบก่อน'); return; }
+  if (!profile || !profile.loggedIn || !profile.name) { ensurePlayerName(); return; }
   if (!isMutualFriend(targetName)) {
     toast('ต้องเป็นเพื่อนกันทั้ง 2 ฝ่ายก่อนจึงจะส่งข้อความส่วนตัวได้');
     return;
@@ -6472,7 +6383,7 @@ function renderDcDmList() {
 }
 
 async function selectWorldChatDM(targetName) {
-  if (!profile || !profile.loggedIn || !profile.name) { toast('กรุณาเข้าสู่ระบบก่อน'); return; }
+  if (!profile || !profile.loggedIn || !profile.name) { ensurePlayerName(); return; }
   if (!isMutualFriend(targetName)) {
     toast('ต้องเป็นเพื่อนกันทั้ง 2 ฝ่ายก่อนจึงจะส่งข้อความส่วนตัวได้');
     return;
@@ -6492,7 +6403,7 @@ async function selectWorldChatDM(targetName) {
 
 // Override openPrivateDM to route directly INSIDE World Chat
 window.openPrivateDM = async function(targetName) {
-  if (!profile || !profile.loggedIn || !profile.name) { toast('กรุณาเข้าสู่ระบบก่อน'); return; }
+  if (!profile || !profile.loggedIn || !profile.name) { ensurePlayerName(); return; }
   if (!isMutualFriend(targetName)) {
     toast('ต้องเป็นเพื่อนกันทั้ง 2 ฝ่ายก่อนจึงจะส่งข้อความส่วนตัวได้');
     return;
@@ -6993,7 +6904,7 @@ document.getElementById('btn-open-world-chat')?.addEventListener('click', () => 
     duelBtn.parentNode.replaceChild(clone, duelBtn);
     clone.addEventListener('click', () => {
       sfx.click();
-      openOverlay('overlay-bot-mode');
+      if (!ensurePlayerName()) return; openOverlay('overlay-bot-mode');
     });
   }
   document.getElementById('btn-pick-bot-1v1')?.addEventListener('click', () => {
@@ -7403,7 +7314,7 @@ document.getElementById('btn-mega-buy')?.addEventListener('click', () => {
 });
 
 document.getElementById('btn-mega-send')?.addEventListener('click', async () => {
-  if (!profile || !profile.name) { toast('กรุณาเข้าสู่ระบบก่อนประกาศ'); return; }
+  if (!ensurePlayerName()) return;
   const isStaff = !!(profile.isGM || profile.isAdmin);
   if (!isStaff && (profile.megaphones || 0) <= 0) {
     toast('คุณไม่มีโทรโข่ง กรุณาซื้อโทรโข่งในร้านค้าก่อน');
