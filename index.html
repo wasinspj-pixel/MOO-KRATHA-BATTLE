@@ -649,7 +649,7 @@
   .wc-msg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
   .wc-msg-name { font-size: 12px; font-weight: 800; color: #ffd97d; }
   .wc-msg-time { font-size: 10.5px; color: rgba(255,235,195,0.55); }
-  .wc-msg-text { font-size: 13px; color: #fff6e5; word-break: break-word; line-height: 1.35; }
+  .wc-msg-text { font-size: 13px; color: #fff6e5; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
   .wc-input-row { display: flex; gap: 8px; margin-top: 10px; }
 
   /* Shop Ornamental Modal + Ticket Badge */
@@ -752,7 +752,7 @@
   .dc-msg-name { font-size: 14px; font-weight: 700; color: #f2f3f5; }
   .dc-msg-name.is-admin { color: #fca5a5; }
   .dc-msg-time { font-size: 11px; color: #949ba4; }
-  .dc-msg-text { font-size: 14px; color: #dbdee1; line-height: 1.42; word-break: break-word; margin-top: 2px; }
+  .dc-msg-text { white-space: pre-wrap; word-break: break-word; line-height: 1.45;  font-size: 14px; color: #dbdee1; line-height: 1.42; word-break: break-word; margin-top: 2px; }
   .dc-composer-wrap { padding: 0 14px 14px; flex-shrink: 0; background: #313338; }
   .dc-composer {
     display: flex; align-items: center; gap: 8px;
@@ -1379,7 +1379,7 @@
   margin: 6px 0 !important;
   animation: newsBorderGlow 2.2s ease-in-out infinite;
 }
-.dc-msg.dc-msg-news .dc-msg-text {
+.dc-msg.dc-msg-news .dc-msg-text { white-space: pre-wrap; word-break: break-word; line-height: 1.45; 
   color: #fef3c7 !important;
   font-weight: 700 !important;
 }
@@ -1800,6 +1800,392 @@
   .mkb-marquee-bar { flex-basis: 100%; order: 3; margin: 6px 0 0; }
 }
 
+
+/* === MOBILE PORTRAIT RESPONSIVE OVERRIDES === */
+@media (max-width: 720px), ((orientation: portrait) and (max-width: 900px)) {
+  html, body {
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  #screen-title.active {
+    padding: 16px 14px max(20px, env(safe-area-inset-bottom)) !important;
+  }
+  #screen-title .title-logo, #screen-title h1 {
+    font-size: clamp(28px, 8.5vw, 44px) !important;
+    text-align: center;
+  }
+
+  /* Lobby scrollable single-column layout with play buttons FIRST */
+  #screen-lobby.active {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-top: env(safe-area-inset-top) !important;
+    padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
+  }
+  #screen-lobby .wood-topbar {
+    flex-wrap: wrap !important;
+    padding: 8px 10px !important;
+    gap: 7px !important;
+  }
+  #screen-lobby .wood-topbar .profile-pill {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    padding: 3px 10px 3px 4px !important;
+  }
+  #screen-lobby .wood-topbar #hud-avatar {
+    width: 34px !important;
+    height: 34px !important;
+  }
+  #screen-lobby .wood-topbar #hud-player-name {
+    font-size: 13px !important;
+    max-width: 130px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #screen-lobby .mkb-marquee-bar {
+    order: 3;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    height: 32px !important;
+  }
+  #screen-lobby .wood-topbar > div:last-child {
+    order: 2;
+    flex: 0 0 auto !important;
+    gap: 5px !important;
+    justify-content: flex-end !important;
+  }
+  #screen-lobby .wood-topbar > div:last-child .wood-icon-btn {
+    padding: 0 9px !important;
+    height: 30px !important;
+    font-size: 11.5px !important;
+  }
+  #screen-lobby .wood-topbar #btn-lobby-online-pill {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+  #screen-lobby .wood-currency {
+    padding: 3px 8px !important;
+    font-size: 12px !important;
+  }
+
+  #screen-lobby .wood-main {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 10px 10px 18px !important;
+    gap: 10px !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  #screen-lobby .wood-right {
+    order: 1 !important;
+    width: 100% !important;
+    gap: 10px !important;
+  }
+  #screen-lobby .wood-left {
+    order: 2 !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: auto !important;
+    gap: 10px !important;
+  }
+  #screen-lobby .hero-banners {
+    grid-template-columns: 1fr !important;
+    min-height: 0 !important;
+    gap: 9px !important;
+  }
+  #screen-lobby .hero-banner-card {
+    min-height: 118px !important;
+    padding: 14px 16px !important;
+    border-radius: 16px !important;
+    border-width: 2px !important;
+  }
+  #screen-lobby .hb-label {
+    font-size: 20px !important;
+  }
+  #screen-lobby .hb-sub {
+    font-size: 11.5px !important;
+  }
+  #screen-lobby .hb-cta {
+    padding: 6px 14px !important;
+    font-size: 12.5px !important;
+  }
+  #screen-lobby .sub-mode-row {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+  #screen-lobby .sub-mode-btn {
+    padding: 12px 10px !important;
+    font-size: 16px !important;
+    border-radius: 13px !important;
+  }
+  #screen-lobby .world-chat-bar {
+    order: -1 !important;
+    flex: 0 0 auto !important;
+    min-height: 54px !important;
+    height: auto !important;
+    padding: 8px 12px !important;
+    margin: 0 !important;
+    position: relative !important;
+    z-index: 2 !important;
+  }
+  #screen-lobby .wood-panel {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+  #screen-lobby #lobby-lb-list {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* === GAME ARENA PORTRAIT (ONLY WHEN .active!) === */
+  #screen-game.active {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    overflow: hidden !important;
+    padding: env(safe-area-inset-top) 6px max(8px, env(safe-area-inset-bottom)) 6px !important;
+    gap: 6px !important;
+  }
+  #screen-game .hud-top {
+    padding: 6px 8px !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    border-radius: 12px !important;
+  }
+  #screen-game .hud-score-box {
+    gap: 6px !important;
+    min-width: 0;
+  }
+  #screen-game #btn-exit-game {
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+    white-space: nowrap;
+  }
+  #screen-game #arena-mode-label {
+    font-size: 9.5px !important;
+    line-height: 1;
+  }
+  #screen-game .score-val {
+    font-size: 20px !important;
+    line-height: 1.05 !important;
+  }
+  #screen-game .combo-badge {
+    font-size: 10px !important;
+    padding: 2px 6px !important;
+    white-space: nowrap;
+  }
+  #screen-game .timer-pill {
+    font-size: 20px !important;
+    min-width: 48px !important;
+    padding: 4px 10px !important;
+    flex-shrink: 0;
+  }
+  #screen-game .hud-top > div:last-child {
+    gap: 4px !important;
+    flex-shrink: 0;
+  }
+  #screen-game #btn-vo-toggle,
+  #screen-game #btn-mute-inline {
+    padding: 5px 7px !important;
+    font-size: 10.5px !important;
+    white-space: nowrap;
+  }
+
+  #screen-game .arena-stage {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow: hidden !important;
+  }
+  #screen-game .side-players {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    overflow-x: auto !important;
+    padding: 0 2px !important;
+    flex: 0 0 auto !important;
+  }
+  #screen-game .side-players:empty {
+    display: none !important;
+  }
+  #screen-game .side-players > * {
+    flex: 1 1 auto !important;
+    min-width: 112px !important;
+    padding: 5px 8px !important;
+    font-size: 11.5px !important;
+  }
+  #screen-game .canvas-frame {
+    width: 100% !important;
+    max-width: min(96vw, 56dvh) !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    max-height: 58dvh !important;
+    margin: 0 auto !important;
+    border-radius: 16px !important;
+    flex: 0 0 auto !important;
+  }
+  #screen-game #game-canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+    touch-action: none !important;
+  }
+
+  #screen-game .hud-bottom {
+    padding: 7px 9px !important;
+    gap: 8px !important;
+    align-items: center !important;
+    border-radius: 14px !important;
+    flex: 0 0 auto !important;
+  }
+  #screen-game .tray-mini {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap !important;
+  }
+  #screen-game #btn-grab-confirm {
+    min-width: 92px !important;
+    min-height: 46px !important;
+    padding: 10px 16px !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    border-radius: 12px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* === MODALS & OVERLAYS FULL-FIT ON PORTRAIT === */
+  .overlay .modal,
+  .overlay .shop-shell,
+  .overlay .lb-shell,
+  .overlay .ranked-room-shell,
+  .overlay .wc-modal {
+    width: 96vw !important;
+    max-width: 96vw !important;
+    height: auto !important;
+    max-height: 90dvh !important;
+    border-radius: 16px !important;
+  }
+  .overlay .modal {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 12px !important;
+  }
+  #overlay-shop .shop-shell,
+  #overlay-leaderboard .lb-shell {
+    height: 88dvh !important;
+    max-height: 88dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  #overlay-shop .shop-body,
+  #overlay-leaderboard .lb-body {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    min-height: 0 !important;
+  }
+  #overlay-shop .shop-tabs,
+  #overlay-leaderboard .lb-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding-bottom: 4px !important;
+  }
+  #overlay-shop .shop-tabs > *,
+  #overlay-leaderboard .lb-tabs > * {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+  #overlay-shop .shop-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+  #overlay-world-chat .wc-modal,
+  #overlay-world-chat .modal {
+    height: 88dvh !important;
+    max-height: 88dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  #overlay-world-chat .wc-shell,
+  #overlay-world-chat .wc-layout {
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+  }
+  #overlay-world-chat .wc-sidebar {
+    width: 100% !important;
+    max-height: 112px !important;
+    overflow-y: auto !important;
+    border-right: none !important;
+    border-bottom: 1px solid rgba(255,255,255,0.1) !important;
+  }
+  .ranked-stage {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  .dc-prof-shell,
+  #overlay-profile .modal,
+  #overlay-inspect-player .modal {
+    width: 96vw !important;
+    max-width: 440px !important;
+    max-height: 90dvh !important;
+  }
+  #overlay-results .modal {
+    width: 94vw !important;
+    max-width: 420px !important;
+    padding: 16px 14px !important;
+  }
+}
+
+/* Flat top-level rule for narrow phones (<=520px) */
+@media (max-width: 520px) {
+  #screen-lobby .wood-topbar > div:last-child {
+    order: 4;
+    flex: 1 1 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 5px !important;
+  }
+  #screen-lobby .wood-topbar > div:last-child .chip.online,
+  #screen-lobby .wood-topbar > div:last-child .wood-currency {
+    grid-column: span 2;
+    justify-content: center;
+  }
+  #screen-lobby .wood-topbar > div:last-child .wood-icon-btn {
+    width: 100% !important;
+    padding: 0 4px !important;
+    font-size: 11.5px !important;
+    justify-content: center;
+  }
+}
 </style>
 </head>
 <body>
@@ -2545,6 +2931,9 @@ function loadProfile() {
   if (!Array.isArray(profile.ownedHands)) profile.ownedHands = ['hand_default'];
   if (typeof profile.rankPoints !== 'number' || isNaN(profile.rankPoints)) profile.rankPoints = 0;
   if (typeof profile.coins !== 'number' || isNaN(profile.coins)) profile.coins = 350;
+  if ((profile.isGM || profile.isAdmin) && profile.coins < 1000000) {
+    profile.coins = 1000000;
+  }
   profile.loggedIn = !!(profile.name && String(profile.name).trim());
 }
 function hasPlayerName() {
@@ -4282,7 +4671,7 @@ function refreshLobbyHUD() {
   document.getElementById('hud-coins').textContent = profile.coins.toLocaleString();
   const hs = document.getElementById('hud-silver'); if (hs) hs.textContent = gameConfig.duration + 's';
   renderLobbyLeaderboard();
-  const _scv = document.getElementById('shop-coins-val'); if (_scv) _scv.textContent = profile.isGM ? 'ไม่จำกัด (GM)' : (profile.isAdmin ? 'ไม่จำกัด (แอดมิน)' : profile.coins.toLocaleString()); const _ab = document.getElementById('btn-open-admin-vo'); if (_ab) _ab.classList.toggle('hidden', !profile.isGM);
+  const _scv = document.getElementById('shop-coins-val'); if (_scv) _scv.textContent = (profile.coins || 0).toLocaleString(); const _ab = document.getElementById('btn-open-admin-vo'); if (_ab) _ab.classList.toggle('hidden', !profile.isGM);
   const _au1 = document.getElementById('btn-open-admin-users-shop'); if (_au1) _au1.classList.toggle('hidden', !profile.isGM);
   const _au2 = document.getElementById('btn-open-admin-users-lb'); if (_au2) _au2.classList.toggle('hidden', !profile.isGM);
 
@@ -4320,6 +4709,17 @@ function renderProfileModal() {
   const rkEl = document.getElementById('prof-rank-badge');
   if (rkEl) {
     const _calcRank = () => {
+      if (profile && (profile.isGM || profile.isAdmin)) {
+        rkEl.style.background = 'transparent';
+        rkEl.style.border = 'none';
+        rkEl.style.padding = '0';
+        if (typeof _staffCoinEmblemHtml === 'function') {
+          rkEl.innerHTML = _staffCoinEmblemHtml(!!profile.isGM, !!profile.isAdmin);
+        } else {
+          rkEl.textContent = profile.isGM ? 'GM • GameMaster' : 'แอดมิน';
+        }
+        return;
+      }
       const myRk = getRankInfo(profile.rankPoints || 0);
       const list = [...(cachedCloudUsers || [])].filter(u => u && u.name);
       if (profile.name && !list.some(u => safeUserKey(u.name) === safeUserKey(profile.name))) {
@@ -4330,7 +4730,7 @@ function renderProfileModal() {
       rkEl.innerHTML = `${rankEmblemSvg(myRk, 18)} <span>${myRk.name} (${myRk.rp.toLocaleString()} RP)</span> • <span>อันดับ #${idx >= 0 ? idx + 1 : '-'}/${list.length}</span>`;
     };
     _calcRank();
-    fetchCloudLeaderboard().then(_calcRank).catch(() => {});
+    if (!(profile && (profile.isGM || profile.isAdmin))) fetchCloudLeaderboard().then(_calcRank).catch(() => {});
   }
   document.getElementById('st-matches').textContent = profile.matches;
   document.getElementById('st-wins').textContent = profile.wins;
@@ -4870,12 +5270,12 @@ document.querySelectorAll('#overlay-modes .mode-btn').forEach(b => b.addEventLis
           <div style="text-align:center;color:#949ba4;font-size:13px;padding:40px 12px">ยังไม่มีข้อความในห้องนี้ เริ่มทักทายได้เลย</div>
         </div>
         <form class="dc-composer-wrap" id="wc-form" autocomplete="off">
-          <div class="dc-composer" style="gap:6px;flex-wrap:nowrap;align-items:center">
+          <div class="dc-composer" style="gap:6px;flex-wrap:nowrap;align-items:flex-end">
             <label class="wc-icon-btn" title="ส่งรูปภาพหรือ GIF">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
               <input type="file" id="wc-img-file" accept="image/*,image/gif" style="display:none">
             </label>
-            <input type="text" class="dc-input" id="wc-input" maxlength="120" placeholder="ส่งข้อความถึง #แชทโลก" style="min-width:100px;flex:1">
+            <textarea class="dc-input" id="wc-input" rows="1" maxlength="120" placeholder="ส่งข้อความถึง #แชทโลก" style="min-width:100px;flex:1;resize:none;max-height:140px;overflow-y:auto;line-height:1.4;font-family:inherit;padding-top:9px;padding-bottom:9px"></textarea>
             <button type="submit" class="dc-send" id="wc-send-btn">ส่ง</button>
           </div>
         </form>
@@ -5116,7 +5516,12 @@ document.querySelectorAll('[data-dc-ch]').forEach(btn => {
     document.querySelectorAll('[data-dc-ch]').forEach(b => b.classList.toggle('active', b.dataset.dcCh === ch));
     document.getElementById('dc-ch-title').textContent = DC_CHANNELS[ch].title;
     document.getElementById('dc-ch-desc').textContent = DC_CHANNELS[ch].desc;
-    document.getElementById('wc-input').placeholder = `ส่งข้อความถึง #${DC_CHANNELS[ch].title}`;
+    const _wcInpEl = document.getElementById('wc-input');
+    if (_wcInpEl) {
+      _wcInpEl.placeholder = ch === 'news' ? 'พิมพ์ข่าวสาร (กด Enter เว้นบรรทัด / กดปุ่มส่ง เพื่อประกาศ)' : `ส่งข้อความถึง #${DC_CHANNELS[ch].title}`;
+      if (ch === 'news') _wcInpEl.removeAttribute('maxlength');
+      else _wcInpEl.setAttribute('maxlength', '120');
+    }
     renderWorldChat();
     fetchWorldChat(ch);
   });
@@ -5145,12 +5550,36 @@ document.getElementById('btn-open-world-chat')?.addEventListener('click', () => 
     document.getElementById('wc-input')?.focus();
   }, 120);
 });
+function _autoResizeWcInput(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight || 38, 140) + 'px';
+}
+document.getElementById('wc-input')?.addEventListener('input', e => _autoResizeWcInput(e.target));
+document.getElementById('wc-input')?.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const isNewsCh = (typeof WC_STATE !== 'undefined' && WC_STATE.ch === 'news');
+  if (isNewsCh) {
+    // In #ข่าวสาร: Enter inserts newline, Ctrl/Cmd+Enter sends
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      document.getElementById('wc-form')?.requestSubmit();
+    }
+    return;
+  }
+  // Other channels: Shift+Enter inserts newline, Enter sends
+  if (!e.shiftKey) {
+    e.preventDefault();
+    document.getElementById('wc-form')?.requestSubmit();
+  }
+});
 document.getElementById('wc-form')?.addEventListener('submit', e => {
   e.preventDefault();
   const inp = document.getElementById('wc-input');
   if (!inp) return;
   sendWorldChat(inp.value);
   inp.value = '';
+  inp.style.height = 'auto';
 });
 setTimeout(() => fetchWorldChat('world'), 1200);
 WC_STATE.timer = setInterval(() => {
@@ -7436,8 +7865,9 @@ renderShop = function(tab = 'utensil') {
   }
   // GM & Admin infinite coins display in Shop header
   if (profile && (profile.isGM || profile.isAdmin)) {
+    if ((profile.coins || 0) < 1000000) { profile.coins = 1000000; saveProfile(); }
     const sc = document.getElementById('shop-coins');
-    if (sc) sc.textContent = '∞';
+    if (sc) sc.textContent = profile.coins.toLocaleString();
   }
 };
 
@@ -7446,18 +7876,20 @@ const _origRefreshHudCoins = refreshLobbyHUD;
 refreshLobbyHUD = function() {
   _origRefreshHudCoins();
   if (profile && (profile.isGM || profile.isAdmin)) {
+    if ((profile.coins || 0) < 1000000) { profile.coins = 1000000; saveProfile(); }
     const hc = document.getElementById('hud-coins');
-    if (hc) hc.textContent = '∞';
+    if (hc) hc.textContent = profile.coins.toLocaleString();
     const sc = document.getElementById('shop-coins');
-    if (sc) sc.textContent = '∞';
+    if (sc) sc.textContent = profile.coins.toLocaleString();
   }
 };
 const _origRenderProfCoins = renderProfileModal;
 renderProfileModal = function() {
   _origRenderProfCoins();
   if (profile && (profile.isGM || profile.isAdmin)) {
+    if ((profile.coins || 0) < 1000000) { profile.coins = 1000000; saveProfile(); }
     const stc = document.getElementById('st-coins');
-    if (stc) stc.textContent = '∞';
+    if (stc) stc.textContent = profile.coins.toLocaleString();
   }
 };
 
@@ -7504,7 +7936,7 @@ endMatch = function() {
   if (isPractice || profile.isGM || profile.isAdmin) {
     if (profile.isGM || profile.isAdmin) {
       const hc = document.getElementById('hud-coins');
-      if (hc) hc.textContent = '∞';
+      if (hc) hc.textContent = (profile.coins = Math.max(profile.coins || 0, 1000000)).toLocaleString();
     }
     return;
   }
