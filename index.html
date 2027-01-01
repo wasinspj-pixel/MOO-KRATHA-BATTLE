@@ -2357,9 +2357,10 @@
       <div class="ranked-slot" id="mm-slot-opp"></div>
     </div>
     <div id="mm-players" class="hidden"></div>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-      <button type="button" class="btn-primary hidden" id="btn-mm-ready" style="min-width:170px;background:linear-gradient(135deg,#16a34a,#15803d);border-color:#86efac">พร้อม (READY)</button>
-      <button type="button" class="btn-secondary" id="btn-mm-cancel">ยกเลิก / ออกจากห้อง</button>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;position:relative;z-index:30;pointer-events:auto">
+      <button type="button" class="btn-primary hidden" id="btn-mm-ready" style="min-width:180px;min-height:48px;padding:12px 22px;font-size:16px;font-weight:900;background:linear-gradient(135deg,#16a34a,#15803d);border-color:#86efac;touch-action:manipulation;pointer-events:auto;-webkit-tap-highlight-color:transparent;position:relative;z-index:31">พร้อม (READY)</button>
+      <button type="button" class="btn-primary hidden" id="btn-mm-bot-fallback" style="min-width:180px;min-height:46px;padding:10px 18px;font-size:14px;font-weight:800;background:linear-gradient(135deg,#d97706,#b45309);border-color:#fde68a;touch-action:manipulation;pointer-events:auto">ดวลบอทจัดอันดับเลย</button>
+      <button type="button" class="btn-secondary" id="btn-mm-cancel" style="min-height:46px;padding:10px 18px;touch-action:manipulation;pointer-events:auto">ยกเลิก / ออกจากห้อง</button>
     </div>
   </div>
 </div>
@@ -7123,8 +7124,25 @@ async function _cleanupRankedQueueAndRoom() {
   if (rb) { rb.classList.add('hidden'); rb.disabled = false; rb.textContent = 'พร้อม (READY)'; }
 }
 
+function _rankedRoomCode(a, b) {
+  const s = [String(a || ''), String(b || '')].sort().join('__');
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h) ^ s.charCodeAt(i);
+  return 'RK_' + (h >>> 0).toString(36).toUpperCase();
+}
+function _setReadyBtnUI(isReady) {
+  const rb = document.getElementById('btn-mm-ready');
+  if (!rb) return;
+  rb.textContent = isReady ? 'ยกเลิกพร้อม (รออีกฝ่าย)' : 'พร้อม (READY)';
+  rb.style.background = isReady
+    ? 'linear-gradient(135deg,#b91c1c,#991b1b)'
+    : 'linear-gradient(135deg,#16a34a,#15803d)';
+  rb.style.borderColor = isReady ? '#fca5a5' : '#86efac';
+}
+
 const _origStartMM = startMatchmaking;
 startMatchmaking = function(mode) {
+  if (!ensurePlayerName()) return;
   if (mode === '4p') {
     gameConfig.mode = '4p';
     gameConfig.onlineRoom = null;
@@ -7134,108 +7152,181 @@ startMatchmaking = function(mode) {
   if (mode !== 'tournament') return _origStartMM(mode);
   gameConfig.mode = 'tournament';
   gameConfig.onlineRoom = null;
+  window._rankedRoom = null;
+  window._mmMatchedStarted = false;
   openOverlay('overlay-matchmaking');
   const statusEl = document.getElementById('mm-status');
   const readyBtn = document.getElementById('btn-mm-ready');
-  if (readyBtn) { readyBtn.classList.add('hidden'); readyBtn.disabled = false; readyBtn.textContent = 'พร้อม (READY)'; }
+  const botBtn = document.getElementById('btn-mm-bot-fallback');
+  if (readyBtn) { readyBtn.classList.add('hidden'); readyBtn.disabled = false; _setReadyBtnUI(false); }
+  if (botBtn) botBtn.classList.add('hidden');
+
   const myKey = safeUserKey(profile.name);
   const myPayload = {
     name: profile.name,
     avatarData: (profile.avatarData && profile.avatarData.length < 40000) ? profile.avatarData : '',
     frame: profile.equippedFrame || 'frame_classic',
     rankPoints: Math.max(0, profile.rankPoints || 0),
+    isGM: !!profile.isGM,
+    isAdmin: !!profile.isAdmin,
     ready: false,
     ts: Date.now()
   };
   _renderRankedSlot('mm-slot-me', myPayload, 'คุณ (หัวห้อง)', false);
   _renderRankedSlot('mm-slot-opp', null, 'คู่ดวลแรงค์', true);
   if (statusEl) statusEl.textContent = 'กำลังค้นหาผู้เล่นแรงค์ใกล้เคียง... (0/60s)';
+
   let waited = 0;
+  let oppSeenInRoom = false;
   clearInterval(window._mmTimer);
   clearInterval(window._rankedPollTimer);
-  fetch(`${RTDB_URL}/queue/tournament/${myKey}.json`, {
-    method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(myPayload)
-  }).catch(()=>{});
+
+  const pushQueueHeartbeat = () => {
+    myPayload.ts = Date.now();
+    return fetch(`${RTDB_URL}/queue/tournament/${myKey}.json`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(myPayload)
+    }).catch(() => {});
+  };
+  pushQueueHeartbeat();
+
+  const enterRankedRoom = async (opp) => {
+    if (window._rankedRoom) return;
+    clearInterval(window._mmTimer); window._mmTimer = null;
+    if (botBtn) botBtn.classList.add('hidden');
+    const oppKey = safeUserKey(opp.name);
+    const sharedCode = _rankedRoomCode(myKey, oppKey);
+    const isHost = myKey < oppKey;
+    window._rankedRoom = { code: sharedCode, isHost, oppKey, oppName: opp.name, myReady: false, myPayload: { ...myPayload, ready: false } };
+
+    // Remove self from queue and register in ranked room
+    fetch(`${RTDB_URL}/queue/tournament/${myKey}.json`, { method: 'DELETE' }).catch(() => {});
+    await fetch(`${RTDB_URL}/ranked_rooms/${sharedCode}/${myKey}.json`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...myPayload, ready: false, ts: Date.now() })
+    }).catch(() => {});
+
+    _renderRankedSlot('mm-slot-me', window._rankedRoom.myPayload, isHost ? 'หัวห้อง' : 'คู่ดวล', false);
+    _renderRankedSlot('mm-slot-opp', opp, isHost ? 'คู่ดวล' : 'หัวห้อง', false);
+    if (statusEl) statusEl.textContent = 'พบคู่ดวลแล้ว! กด "พร้อม (READY)" ทั้ง 2 คนเพื่อเริ่ม';
+    if (readyBtn) {
+      readyBtn.classList.remove('hidden');
+      readyBtn.disabled = false;
+      _setReadyBtnUI(false);
+    }
+
+    const pollRoom = async () => {
+      if (!window._rankedRoom || window._mmMatchedStarted) return;
+      try {
+        const rr = await fetch(`${RTDB_URL}/ranked_rooms/${sharedCode}.json`);
+        if (!rr.ok) return;
+        const rd = await rr.json();
+        if (!rd || typeof rd !== 'object') return;
+        const meState = rd[myKey] ? { ...myPayload, ...rd[myKey], ready: !!window._rankedRoom.myReady || !!rd[myKey].ready } : window._rankedRoom.myPayload;
+        const oppState = rd[oppKey];
+        if (oppState) oppSeenInRoom = true;
+        _renderRankedSlot('mm-slot-me', { ...meState, ready: !!window._rankedRoom.myReady }, isHost ? 'หัวห้อง' : 'คู่ดวล', false);
+        _renderRankedSlot('mm-slot-opp', oppState || opp, isHost ? 'คู่ดวล' : 'หัวห้อง', !oppState);
+
+        if (oppSeenInRoom && !oppState) {
+          clearInterval(window._rankedPollTimer); window._rankedPollTimer = null;
+          window._rankedRoom = null;
+          if (readyBtn) readyBtn.classList.add('hidden');
+          if (botBtn) botBtn.classList.remove('hidden');
+          if (statusEl) statusEl.textContent = 'คู่ดวลออกจากห้องแล้ว ลองจับคู่ใหม่หรือดวลบอทจัดอันดับได้เลย';
+          return;
+        }
+        const bothReady = !!(window._rankedRoom.myReady && oppState && oppState.ready);
+        if (bothReady && !window._mmMatchedStarted) {
+          window._mmMatchedStarted = true;
+          clearInterval(window._rankedPollTimer); window._rankedPollTimer = null;
+          if (statusEl) statusEl.textContent = 'ทั้งสองฝ่ายพร้อมแล้ว! กำลังเข้าสู่กระทะ...';
+          setTimeout(() => {
+            closeOverlay('overlay-matchmaking');
+            gameConfig.onlineRoom = { code: sharedCode, isHost, oppName: opp.name, oppKey };
+            window._rankedRoom = null;
+            beginCountdown();
+            startOnlineMatchSync(sharedCode, isHost, opp.name, oppKey);
+          }, 450);
+        }
+      } catch (e) {}
+    };
+    pollRoom();
+    window._rankedPollTimer = setInterval(pollRoom, 1000);
+  };
 
   window._mmTimer = setInterval(async () => {
     waited += 2;
     if (statusEl) statusEl.textContent = `กำลังค้นหาคู่ดวลแรงค์... (${waited}/60s)`;
+    if (waited >= 8 && botBtn && !window._rankedRoom) botBtn.classList.remove('hidden');
+    // Keep queue heartbeat fresh so live players never look stale
+    pushQueueHeartbeat();
     try {
       const res = await fetch(`${RTDB_URL}/queue/tournament.json`);
       if (res.ok) {
         const q = await res.json();
         const now = Date.now();
-        const others = q ? Object.values(q).filter(p => p && p.name !== profile.name && (now - (p.ts || 0)) < 65000) : [];
+        const others = q ? Object.entries(q)
+          .filter(([k, p]) => k !== myKey && p && p.name && p.name !== profile.name && (now - (p.ts || 0)) < 16000)
+          .map(([, p]) => p) : [];
         if (others.length > 0) {
-          clearInterval(window._mmTimer); window._mmTimer = null;
-          // Pick closest RP opponent
           const myRP = profile.rankPoints || 0;
-          others.sort((a, b) => Math.abs((a.rankPoints||0) - myRP) - Math.abs((b.rankPoints||0) - myRP));
-          const opp = others[0];
-          const oppKey = safeUserKey(opp.name);
-          const sharedCode = 'RK_' + [myKey, oppKey].sort().join('_').slice(0, 20);
-          const isHost = myKey < oppKey;
-          window._rankedRoom = { code: sharedCode, isHost, oppKey, oppName: opp.name, myReady: false };
-          fetch(`${RTDB_URL}/queue/tournament/${myKey}.json`, { method: 'DELETE' }).catch(()=>{});
-          await fetch(`${RTDB_URL}/ranked_rooms/${sharedCode}/${myKey}.json`, {
-            method: 'PUT', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...myPayload, ready: false })
-          }).catch(()=>{});
-          _renderRankedSlot('mm-slot-me', myPayload, isHost ? 'หัวห้อง' : 'คู่ดวล', false);
-          _renderRankedSlot('mm-slot-opp', opp, isHost ? 'คู่ดวล' : 'หัวห้อง', false);
-          if (statusEl) statusEl.textContent = 'พบคู่ดวลแล้ว! กด "พร้อม (READY)" ทั้ง 2 คนเพื่อเริ่ม';
-          if (readyBtn) readyBtn.classList.remove('hidden');
-
-          window._rankedPollTimer = setInterval(async () => {
-            try {
-              const rr = await fetch(`${RTDB_URL}/ranked_rooms/${sharedCode}.json`);
-              if (!rr.ok) return;
-              const rd = await rr.json();
-              if (!rd || typeof rd !== 'object') return;
-              const meState = rd[myKey] || myPayload;
-              const oppState = rd[oppKey];
-              _renderRankedSlot('mm-slot-me', meState, isHost ? 'หัวห้อง' : 'คู่ดวล', false);
-              _renderRankedSlot('mm-slot-opp', oppState || opp, isHost ? 'คู่ดวล' : 'หัวห้อง', !oppState);
-              if (meState && oppState && meState.ready && oppState.ready) {
-                clearInterval(window._rankedPollTimer); window._rankedPollTimer = null;
-                if (statusEl) statusEl.textContent = 'ทั้งสองฝ่ายพร้อมแล้ว! กำลังเข้าสู่กระทะ...';
-                setTimeout(() => {
-                  closeOverlay('overlay-matchmaking');
-                  gameConfig.onlineRoom = { code: sharedCode, isHost, oppName: opp.name, oppKey };
-                  window._rankedRoom = null;
-                  beginCountdown();
-                  startOnlineMatchSync(sharedCode, isHost, opp.name, oppKey);
-                }, 450);
-              }
-            } catch (e) {}
-          }, 1200);
+          others.sort((a, b) => Math.abs((a.rankPoints || 0) - myRP) - Math.abs((b.rankPoints || 0) - myRP));
+          enterRankedRoom(others[0]);
           return;
         }
       }
     } catch (e) {}
     if (waited >= 60) {
       clearInterval(window._mmTimer); window._mmTimer = null;
-      fetch(`${RTDB_URL}/queue/tournament/${myKey}.json`, { method: 'DELETE' }).catch(()=>{});
-      if (statusEl) statusEl.textContent = 'ไม่มีผู้เล่นออนไลน์ในช่วงนี้';
-      toast('ไม่มีคนออนไลน์ ลองใหม่อีกครั้งภายหลัง');
+      fetch(`${RTDB_URL}/queue/tournament/${myKey}.json`, { method: 'DELETE' }).catch(() => {});
+      if (statusEl) statusEl.textContent = 'ยังไม่มีผู้เล่นออนไลน์ในช่วงนี้ กดดวลบอทจัดอันดับเพื่อไต่แรงค์ได้เลย';
+      if (botBtn) botBtn.classList.remove('hidden');
     }
   }, 2000);
 };
 
-document.getElementById('btn-mm-ready')?.addEventListener('click', async () => {
+async function _handleRankedReadyToggle(ev) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   if (!window._rankedRoom || !profile || !profile.name) return;
+  if (window._readyClickLock) return;
+  window._readyClickLock = true;
+  setTimeout(() => { window._readyClickLock = false; }, 280);
+
   const myKey = safeUserKey(profile.name);
   const nextReady = !window._rankedRoom.myReady;
   window._rankedRoom.myReady = nextReady;
-  const rb = document.getElementById('btn-mm-ready');
-  if (rb) rb.textContent = nextReady ? 'ยกเลิกพร้อม' : 'พร้อม (READY)';
+  if (window._rankedRoom.myPayload) window._rankedRoom.myPayload.ready = nextReady;
+  // Instant optimistic UI update on mobile & desktop
+  _setReadyBtnUI(nextReady);
+  _renderRankedSlot('mm-slot-me', { ...(window._rankedRoom.myPayload || {}), name: profile.name, ready: nextReady }, window._rankedRoom.isHost ? 'หัวห้อง' : 'คู่ดวล', false);
+  if (typeof sfx !== 'undefined' && sfx.click) sfx.click();
+
   try {
     await fetch(`${RTDB_URL}/ranked_rooms/${window._rankedRoom.code}/${myKey}/ready.json`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(nextReady)
     });
-  } catch (e) {}
+  } catch (e) {
+    toast('เชื่อมต่อเซิร์ฟเวอร์ช้า กำลังลองใหม่...');
+    setTimeout(() => {
+      if (!window._rankedRoom) return;
+      fetch(`${RTDB_URL}/ranked_rooms/${window._rankedRoom.code}/${myKey}/ready.json`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(window._rankedRoom.myReady)
+      }).catch(() => {});
+    }, 600);
+  }
+}
+document.getElementById('btn-mm-ready')?.addEventListener('click', _handleRankedReadyToggle);
+
+document.getElementById('btn-mm-bot-fallback')?.addEventListener('click', () => {
+  _cleanupRankedQueueAndRoom();
+  closeOverlay('overlay-matchmaking');
+  sfx.click();
+  gameConfig.mode = '1v1';
+  gameConfig.onlineRoom = null;
+  beginCountdown();
 });
 
 document.getElementById('btn-mm-cancel')?.addEventListener('click', () => {
@@ -7672,14 +7763,10 @@ endMatch = function() {
   const won = sorted[0] && sorted[0].isMe;
   const tierIdx = Math.max(0, RANK_TIERS.findIndex(t => t.id === getRankInfo(beforeRP).id));
   let delta = 0;
-  if (isOnlineHuman) {
-    const winTbl = [28, 24, 20, 16, 12, 9, 6];
-    const losTbl = [-6, -10, -14, -17, -20, -24, -28];
-    delta = won ? winTbl[tierIdx] : losTbl[tierIdx];
-  } else {
-    // Against bots: very small single-digit RP
-    delta = won ? Math.max(1, 5 - Math.floor(tierIdx / 2)) : -1;
-  }
+  // Count both Bot & Human matches toward Ranked progression
+  const winTbl = [28, 24, 20, 16, 12, 9, 6];
+  const losTbl = [-6, -10, -14, -17, -20, -24, -28];
+  delta = won ? winTbl[tierIdx] : losTbl[tierIdx];
   profile.rankPoints = Math.max(0, beforeRP + delta);
   saveProfile(); syncProfileToCloud(); refreshLobbyHUD();
   rpBox.textContent = `${delta >= 0 ? '+' : ''}${delta} RP`;
@@ -7945,13 +8032,9 @@ endMatch = function() {
   const won = sorted[0] && sorted[0].isMe;
   const bonus = Math.min(12, Math.floor(Math.max(0, (me?.grabs || 0)) / 3));
   let fairCoins = 0, fairExp = 0;
-  if (isOnlineHuman) {
-    fairCoins = won ? (35 + bonus * 2) : (12 + Math.floor(bonus / 2));
-    fairExp = won ? (100 + bonus * 5) : (50 + bonus * 2);
-  } else {
-    fairCoins = won ? (18 + bonus) : (8 + Math.floor(bonus / 2));
-    fairExp = won ? (55 + bonus * 3) : (30 + bonus * 2);
-  }
+  // Unified fair rewards for both Bot & Human ranked matches
+  fairCoins = won ? (isOnlineHuman ? 35 : 30) + bonus * 2 : (12 + Math.floor(bonus / 2));
+  fairExp = won ? (isOnlineHuman ? 100 : 90) + bonus * 5 : (45 + bonus * 2);
   profile.coins = beforeCoins + fairCoins;
   profile.exp = beforeExp + fairExp;
   profile.level = beforeLv;
